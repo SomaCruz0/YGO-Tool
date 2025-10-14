@@ -118,20 +118,6 @@ function App() {
                 }
                 const jtJson = await jt.json()
 
-                // Fetch image once from YGOPRODeck by name (fname) and reuse for all variants
-                let ygImageUrl = null
-                try {
-                    let imgRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(resolved.name)}&format=tcg`)
-                    if (!imgRes.ok) {
-                        imgRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(resolved.name)}&format=tcg`)
-                    }
-                    if (imgRes.ok) {
-                        const imgJson = await imgRes.json()
-                        const firstCard = Array.isArray(imgJson?.data) ? imgJson.data[0] : null
-                        ygImageUrl = firstCard?.card_images?.[0]?.image_url || null
-                    }
-                } catch (_) { /* ignore image errors */ }
-
                 // Expect jtJson.data to be an array of cards with variants and a number/code
                 let pushedAny = false
                 const results = Array.isArray(jtJson?.data) ? jtJson.data : []
@@ -146,6 +132,12 @@ function App() {
                     const baseRarity = card?.rarity || null
                     const variants = Array.isArray(card.variants) ? card.variants : []
 
+                    // Create image URL from tcgplayerId
+                    const tcgplayerId = card?.tcgplayerId || card?.tcgPlayerProductId || card?.tcgPlayerProductID || card?.productId
+                    const cardImageUrl = tcgplayerId
+                        ? `https://tcgplayer-cdn.tcgplayer.com/product/${tcgplayerId}_in_1000x1000.jpg`
+                        : null
+
                     if (variants.length === 0) {
                         // Push one row even if no variants present
                         allResults.push({
@@ -159,7 +151,7 @@ function App() {
                                 set_name: card?.set,
                                 rarity: baseRarity,
                                 price: null,
-                                card_image: ygImageUrl
+                                card_image: cardImageUrl
                             }
                         })
                         pushedAny = true
@@ -209,7 +201,7 @@ function App() {
                                 language: g.sample?.language,
                                 price: Number.isFinite(g.price) ? g.price : null,
                                 price_vnd: vnd,
-                                card_image: ygImageUrl
+                                card_image: cardImageUrl
                             }
                         })
                         pushedAny = true
